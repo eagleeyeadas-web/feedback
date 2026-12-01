@@ -56,7 +56,18 @@ app.use((req, res, next) => {
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: config.cors.origin,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    const allowedOrigins = config.cors.origins || [config.cors.origin];
+    // Always allow localhost origins (dev frontend hitting deployed backend)
+    const isLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin);
+    if (allowedOrigins.includes('*') || allowedOrigins.includes(normalizedOrigin) || isLocalhost) {
+      return callback(null, true);
+    }
+    console.warn(`[CORS] Blocked origin: ${normalizedOrigin}. Allowed: ${allowedOrigins.join(', ')}`);
+    return callback(null, false);
+  },
   methods: ['GET', 'POST', 'DELETE', 'PUT', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-cron-secret'],
   credentials: true,

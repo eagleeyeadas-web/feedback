@@ -253,7 +253,87 @@
       },
       "is_read": false,
       "created_at": "2026-10-29T04:32:42.106Z"
+    },
+    {
+      "id": "75d6d935-04bd-4829-b56c-2e881ed6c8cb",
+      "target_role": "HR",
+      "target_user_id": null,
+      "title": "Installation Overdue — Extension Not Requested",
+      "message": "The scheduled end date has passed, and the Post-Installation Form has not been successfully submitted. Please review the technician's status and determine whether follow-up is required. Checklist: EE-INST-20261123-0001, Customer: vijay prabu, Location: salem, Technician: Kamalesh, Scheduled: 2026-11-24 to 2026-11-24",
+      "type": "OVERDUE_ALERT",
+      "checklist_id": "c404c982-368e-492b-aaca-57a299c9638f",
+      "checklist_number": "EE-INST-20261123-0001",
+      "metadata": {
+        "alert_id": "c6e2a0fb-bf9f-4f48-b64a-dfcb1a9d7fdb",
+        "category": "Overdue — Extension Not Requested",
+        "client_name": "vijay prabu",
+        "client_location": "salem",
+        "technician_name": "Kamalesh",
+        "scheduled_start_date": "2026-11-24",
+        "scheduled_end_date": "2026-11-24",
+        "completion_status": "Assigned",
+        "extension_status": "Overdue — Extension Not Requested",
+        "link": "/admin/workspaces/hr?tab=overdue&checklistId=c404c982-368e-492b-aaca-57a299c9638f"
+      },
+      "is_read": false,
+      "created_at": "2026-11-27T10:56:25.776Z"
+    },
+    {
+      "id": "84e72077-d822-40c4-b079-d1cdf44a32e6",
+      "target_role": "COORDINATOR",
+      "target_user_id": null,
+      "title": "Job Overdue: EE-INST-20261123-0001",
+      "message": "Technician Kamalesh has exceeded scheduled end date (2026-11-24) for vijay prabu at salem.",
+      "type": "OVERDUE_LOGISTICS_ALERT",
+      "checklist_id": "c404c982-368e-492b-aaca-57a299c9638f",
+      "checklist_number": "EE-INST-20261123-0001",
+      "metadata": {
+        "category": "Overdue — Extension Not Requested",
+        "scheduled_end_date": "2026-11-24"
+      },
+      "is_read": false,
+      "created_at": "2026-11-27T10:56:26.082Z"
+    },
+    {
+      "id": "58caa91c-a6e9-4bd0-800a-cf6b8df6bf49",
+      "target_role": "HR",
+      "target_user_id": null,
+      "title": "Installation Overdue — Extension Not Requested",
+      "message": "The scheduled end date has passed, and the Post-Installation Form has not been successfully submitted. Please review the technician's status and determine whether follow-up is required. Checklist: EE-INST-20261118-0001, Customer: sameer, Location: karur, Technician: Mathi, Scheduled: 2026-11-18 to 2026-11-18",
+      "type": "OVERDUE_ALERT",
+      "checklist_id": "d5f32380-1f0b-4bbd-9579-34b05148d3b0",
+      "checklist_number": "EE-INST-20261118-0001",
+      "metadata": {
+        "alert_id": "0bce1215-0f61-44e2-a843-770955564fc2",
+        "category": "Overdue — Extension Not Requested",
+        "client_name": "sameer",
+        "client_location": "karur",
+        "technician_name": "Mathi",
+        "scheduled_start_date": "2026-11-18",
+        "scheduled_end_date": "2026-11-18",
+        "completion_status": "Assigned",
+        "extension_status": "Overdue — Extension Not Requested",
+        "link": "/admin/workspaces/hr?tab=overdue&checklistId=d5f32380-1f0b-4bbd-9579-34b05148d3b0"
+      },
+      "is_read": false,
+      "created_at": "2026-11-27T10:56:26.652Z"
+    },
+    {
+      "id": "7df0349b-3c54-4f4b-9283-baa4bc10cf9c",
+      "target_role": "COORDINATOR",
+      "target_user_id": null,
+      "title": "Job Overdue: EE-INST-20261118-0001",
+      "message": "Technician Mathi has exceeded scheduled end date (2026-11-18) for sameer at karur.",
+      "type": "OVERDUE_LOGISTICS_ALERT",
+      "checklist_id": "d5f32380-1f0b-4bbd-9579-34b05148d3b0",
+      "checklist_number": "EE-INST-20261118-0001",
+      "metadata": {
+        "category": "Overdue — Extension Not Requested",
+        "scheduled_end_date": "2026-11-18"
+      },
+      "is_read": false,
+      "created_at": "2026-11-27T10:56:26.838Z"
     }
   ],
-  "updated_at": "2026-10-29T04:32:42.312Z"
+  "updated_at": "2026-11-27T10:56:27.038Z"
 }

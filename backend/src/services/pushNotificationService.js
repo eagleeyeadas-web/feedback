@@ -115,9 +115,14 @@ export function getNotificationBaseUrl() {
   if (process.env.FRONTEND_URL) return process.env.FRONTEND_URL.replace(/\/+$/, '');
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, '');
   
-  const corsOrigin = config.cors?.origin;
-  if (corsOrigin && typeof corsOrigin === 'string' && !corsOrigin.includes('localhost') && !corsOrigin.includes('127.0.0.1')) {
-    return corsOrigin.replace(/\/+$/, '');
+  const configuredOrigins = Array.isArray(config.cors?.origins)
+    ? config.cors.origins
+    : (typeof config.cors?.origin === 'string' ? [config.cors.origin] : []);
+  const primaryPublicOrigin = configuredOrigins.find(
+    (origin) => origin && origin !== '*' && !origin.includes('localhost') && !origin.includes('127.0.0.1')
+  );
+  if (primaryPublicOrigin) {
+    return primaryPublicOrigin.replace(/\/+$/, '');
   }
 
   // Canonical production deployment URL for SafDrive

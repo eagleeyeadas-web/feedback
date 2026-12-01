@@ -7,6 +7,121 @@ export const PRODUCT_OPTIONS = [
   '8 Channel Live',
 ];
 
+export const TPMS_PRODUCT_OPTIONS = [
+  '4 Wheeler TPMS',
+];
+
+export const TPMS_MODEL_YEAR_OPTIONS = ['2006', '2007', '2008'];
+export const DEFAULT_TPMS_MODEL_YEAR = '2006';
+
+export function extractModelYearFromDescription(desc) {
+  if (!desc) return null;
+  const match = String(desc).match(/\(?\s*Model Year:\s*(2006|2007|2008)\s*\)?/i);
+  return match ? match[1] : null;
+}
+
+export function applyModelYearToDescription(desc, modelYear) {
+  const cleaned = String(desc || '')
+    .replace(/\s*\(?\s*Model Year:\s*\d{4}\s*\)?/gi, '')
+    .trim();
+  if (!modelYear) return cleaned;
+  return cleaned ? `${cleaned} (Model Year: ${modelYear})` : `(Model Year: ${modelYear})`;
+}
+
+export const PARKING_BALANCE_PRODUCT_OPTIONS = [
+  'SM 1',
+  'SM 2',
+  'HV 1',
+];
+
+export const FIXED_CATEGORY_HSN_SAC = {
+  tpms: '9026209090',
+  parking_balance: '83022000',
+};
+
+export function getFixedHsnSacForCategory(category) {
+  return FIXED_CATEGORY_HSN_SAC[category] || null;
+}
+
+export const CATEGORY_ITEM_CATALOG = {
+  tpms: {
+    '4 Wheeler TPMS': {
+      description: '4 Internal tire pressure sensors with 1.9 inch TFT display (Solar & Type-C USB Charging, IP67, 433.92MHz RF, Guidance & Support Included)',
+      hsn_sac: FIXED_CATEGORY_HSN_SAC.tpms,
+      uom: 'Set',
+      rate: 6500,
+    },
+  },
+  parking_balance: {
+    'SM 1': {
+      description: 'Park Balance SM 1 - Intelligent Automatic Support-Wheel Stability System (Easy Retrofit, Low Power Consumption)',
+      hsn_sac: FIXED_CATEGORY_HSN_SAC.parking_balance,
+      uom: 'Set',
+      rate: 4500,
+    },
+    'SM 2': {
+      description: 'Park Balance SM 2 - Intelligent Automatic Support-Wheel Stability System (Easy Retrofit, Low Power Consumption)',
+      hsn_sac: FIXED_CATEGORY_HSN_SAC.parking_balance,
+      uom: 'Set',
+      rate: 6500,
+    },
+    'HV 1': {
+      description: 'Park Balance HV 1 - Heavy Variant Intelligent Automatic Support-Wheel Stability System (Easy Retrofit, Low Power Consumption)',
+      hsn_sac: FIXED_CATEGORY_HSN_SAC.parking_balance,
+      uom: 'Set',
+      rate: 8500,
+    },
+  },
+};
+
+export function getCategoryProductOptions(category) {
+  if (category === 'tpms') return TPMS_PRODUCT_OPTIONS;
+  if (category === 'parking_balance') return PARKING_BALANCE_PRODUCT_OPTIONS;
+  return PRODUCT_OPTIONS;
+}
+
+export function getCategoryPresetItem(category, optionKey) {
+  const catalog = CATEGORY_ITEM_CATALOG[category];
+  if (catalog && catalog[optionKey]) {
+    return catalog[optionKey];
+  }
+  return null;
+}
+
+export function getProductOptionKeyForCategory(category, desc) {
+  if (category === 'camera') {
+    return getProductKeyFromDescription(desc);
+  }
+  const options = getCategoryProductOptions(category);
+  const catalog = CATEGORY_ITEM_CATALOG[category] || {};
+  const text = String(desc || '').trim();
+  if (options.includes(text)) return text;
+  const matched = options.find((opt) => {
+    const presetDesc = catalog[opt]?.description;
+    return (presetDesc && text.startsWith(presetDesc.slice(0, 28))) || text.toLowerCase().includes(opt.toLowerCase());
+  });
+  return matched || options[options.length - 1];
+}
+
+export function detectQuotationCategory(qData) {
+  if (!qData) return 'camera';
+  const template = String(qData.tech_spec_template || '').toLowerCase();
+  if (template === 'tpms') return 'tpms';
+  if (template === 'parking_balance') return 'parking_balance';
+
+  const items = Array.isArray(qData.items) ? qData.items : [];
+  const combinedDesc = items.map((it) => String(it.item_description || '')).join(' ').toLowerCase();
+  if (combinedDesc.includes('tpms') || combinedDesc.includes('tire pressure')) return 'tpms';
+  if (
+    combinedDesc.includes('parking balance') ||
+    combinedDesc.includes('park balance') ||
+    /\b(sm\s*1|sm\s*2|hv\s*1)\b/i.test(combinedDesc)
+  ) {
+    return 'parking_balance';
+  }
+  return 'camera';
+}
+
 /**
  * Extracts the product option key from a full description or short name
  */

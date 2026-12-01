@@ -1,6 +1,5 @@
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
-import sharp from 'sharp';
 
 // Reference Color Palette (#173F55 Navy, #E31837 Red, #F3F4F6 Light Gray)
 const COLORS = {
@@ -522,16 +521,22 @@ function formatTime(date) {
  * Returns a new base64 data URL of the rotated PNG.
  */
 async function rotateSignature90(dataUrl) {
-  const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
-  const inputBuffer = Buffer.from(base64Data, 'base64');
+  try {
+    const { default: sharp } = await import('sharp');
+    const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
+    const inputBuffer = Buffer.from(base64Data, 'base64');
 
-  const rotatedBuffer = await sharp(inputBuffer)
-    .rotate(90)           // 90° clockwise
-    .flatten({ background: { r: 255, g: 255, b: 255, alpha: 1 } }) // white bg for transparency
-    .png()
-    .toBuffer();
+    const rotatedBuffer = await sharp(inputBuffer)
+      .rotate(90)           // 90° clockwise
+      .flatten({ background: { r: 255, g: 255, b: 255, alpha: 1 } }) // white bg for transparency
+      .png()
+      .toBuffer();
 
-  return `data:image/png;base64,${rotatedBuffer.toString('base64')}`;
+    return `data:image/png;base64,${rotatedBuffer.toString('base64')}`;
+  } catch (err) {
+    console.warn('[PDF] sharp unavailable for signature rotation, using original image:', err.message);
+    return dataUrl;
+  }
 }
 
 /**

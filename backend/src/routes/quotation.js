@@ -22,6 +22,7 @@ router.use(requireRole('ADMIN', 'SALES'));
 const quotationItemSchema = z.object({
   sno: z.number().optional(),
   item_description: z.string().min(1, 'Item description is required'),
+  model_year: z.string().optional().default(''),
   hsn_sac: z.string().optional().default(''),
   qty: z.number().gt(0, 'Quantity must be greater than 0'),
   uom: z.string().default('Nos'),
@@ -84,7 +85,9 @@ router.post('/', async (req, res) => {
     const data = parsed.data;
 
     // 2. Atomically generate & reserve next quotation number upon save
+    console.log('[Quotation] Generating quotation number...');
     const quotationNo = await generateAndReserveQuotationNumber(data.quotation_number);
+    console.log('[Quotation] Reserved number:', quotationNo);
 
     // 3. Backend Totals & Taxes Calculation (GST-Inclusive Rate Model)
     let totalInclusive = 0;
@@ -99,9 +102,15 @@ router.post('/', async (req, res) => {
 
       totalInclusive += lineAmount;
 
+      const rawDesc = getFullProductDescription(item.item_description, data.display_size);
+      const modelYear = String(item.model_year || '').trim();
+      const normalizedDesc = modelYear && !/model year\s*:/i.test(rawDesc)
+        ? `${rawDesc.trim()} (Model Year: ${modelYear})`
+        : rawDesc;
+
       return {
         sno: index + 1,
-        item_description: getFullProductDescription(item.item_description, data.display_size),
+        item_description: normalizedDesc,
         hsn_sac: item.hsn_sac || '852589',
         qty,
         uom: item.uom || 'Nos',

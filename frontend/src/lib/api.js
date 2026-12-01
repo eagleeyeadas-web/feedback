@@ -1,17 +1,38 @@
 export const rawEnvUrl = import.meta.env.VITE_API_URL || '/api';
 export const API_BASE = rawEnvUrl.endsWith('/api') ? rawEnvUrl : `${rawEnvUrl.replace(/\/+$/, '')}/api`;
 
+const HEALTH_URL = `${API_BASE.replace(/\/api$/, '')}/api/health`;
+
 /**
- * Background non-blocking server wake-up ping for Render Free tier cold start
+ * Non-blocking background wakeup ping (fires once, cached).
+ * Call this on page load / navigation so the server has time to warm up.
  */
 let wakeupPromise = null;
 export function pingServerWakeup() {
   if (!wakeupPromise) {
-    wakeupPromise = fetch(`${API_BASE.replace(/\/api$/, '')}/api/health`, { signal: AbortSignal.timeout(35000) })
+    wakeupPromise = fetch(HEALTH_URL, { signal: AbortSignal.timeout(35000) })
       .then((r) => r.json())
       .catch(() => null);
   }
   return wakeupPromise;
+}
+
+/**
+ * Blocking wakeup: polls /api/health every 3 s until the server responds OK
+ * or the timeout (default 40 s) expires. Returns true if server is up.
+ */
+export async function waitForServer(timeoutMs = 40000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(HEALTH_URL, { signal: AbortSignal.timeout(6000) });
+      if (res.ok) return true;
+    } catch {
+      // server not up yet — wait and retry
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  return false;
 }
 
 /**
@@ -22,7 +43,17 @@ export async function parseResponse(res, fallbackMessage = 'Request failed') {
     let errorMsg = `${fallbackMessage} (${res.status})`;
     try {
       const json = await res.json();
-      errorMsg = json.error || json.message || errorMsg;
+      const baseMsg = json.error || json.message || errorMsg;
+      if (json.details && typeof json.details === 'string') {
+        errorMsg = `${baseMsg}: ${json.details}`;
+      } else if (json.details && typeof json.details === 'object') {
+        const fieldMsgs = Object.entries(json.details)
+          .flatMap(([field, msgs]) => (Array.isArray(msgs) ? msgs.map((m) => `${field}: ${m}`) : [`${field}: ${msgs}`]))
+          .filter(Boolean);
+        errorMsg = fieldMsgs.length > 0 ? `${baseMsg} (${fieldMsgs.join('; ')})` : baseMsg;
+      } else {
+        errorMsg = baseMsg;
+      }
     } catch {
       const text = await res.text().catch(() => '');
       if (text && text.length < 300) {
@@ -117,11 +148,25 @@ export async function getNextQuotationNumber(token) {
 }
 
 export async function createQuotation(token, data) {
-  const res = await fetch(`${API_BASE}/admin/quotations`, {
+  // Attempt the request; if we get a 502/503 (Render cold start), wait for the wakeup ping
+  // and retry once automatically.
+  let res = await fetch(`${API_BASE}/admin/quotations`, {
     method: 'POST',
     headers: adminHeaders(token),
     body: JSON.stringify(data),
   });
+
+  if ((res.status === 502 || res.status === 503) && wakeupPromise) {
+    // Server may have been cold-starting — wait for the wakeup ping, then retry once
+    await wakeupPromise.catch(() => null);
+    await new Promise((r) => setTimeout(r, 2000)); // brief settle delay
+    res = await fetch(`${API_BASE}/admin/quotations`, {
+      method: 'POST',
+      headers: adminHeaders(token),
+      body: JSON.stringify(data),
+    });
+  }
+
   return parseResponse(res, 'Failed to create quotation');
 }
 

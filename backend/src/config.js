@@ -7,6 +7,17 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 
+export function parseCorsOrigins(rawOrigin = 'http://localhost:5173') {
+  const origins = String(rawOrigin)
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  return origins.length > 0 ? origins : ['http://localhost:5173'];
+}
+
+const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGIN);
+
 const config = {
   port: parseInt(process.env.PORT || '3001', 10),
   
@@ -17,7 +28,8 @@ const config = {
   },
 
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+    origin: corsOrigins[0],
+    origins: corsOrigins,
   },
 
   rateLimit: {

@@ -43,6 +43,9 @@ export async function requireAuth(req, res, next) {
 
     if (authError || !user) {
       authCache.delete(token);
+      if (authError) {
+        console.warn('[Auth] getUser failed:', authError.message, '| Status:', authError.status);
+      }
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
 

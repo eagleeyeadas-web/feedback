@@ -959,8 +959,27 @@ export async function generateQuotationPDF(quotation, items = [], logoBase64 = n
     p2Y += 18;
 
     // Subtitle Banner
+    const templateKey = String(quotation.tech_spec_template || 'default').toLowerCase();
+    const combinedItemsDesc = (items || [])
+      .map((it) => String(it.item_description || it.description || ''))
+      .join(' ');
+    const looksLikeCamera = /\b\d+\s*channel\b|ai processing|camera/i.test(combinedItemsDesc);
+    const looksLikeTpms = !looksLikeCamera && /\btpms\b|tire pressure/i.test(combinedItemsDesc);
+    const looksLikeParkingBalance =
+      !looksLikeCamera && /\b(park(?:ing)?\s*balance|sm\s*1|sm\s*2|hv\s*1)\b/i.test(combinedItemsDesc);
+
+    const isTpmsTemplate =
+      templateKey === 'tpms' || (templateKey === 'default' && looksLikeTpms);
+    const isParkingBalanceTemplate =
+      templateKey === 'parking_balance' || (templateKey === 'default' && looksLikeParkingBalance);
+
     doc.setFontSize(10);
-    doc.text('Product Specification Technical Specification', centerX, p2Y, { align: 'center' });
+    const page2Subtitle = isTpmsTemplate
+      ? 'TPMS Technical Specification'
+      : isParkingBalanceTemplate
+      ? 'Parking Balance Technical Specification'
+      : 'Product Specification Technical Specification';
+    doc.text(page2Subtitle, centerX, p2Y, { align: 'center' });
     doc.line(centerX - 42, p2Y + 1, centerX + 42, p2Y + 1);
 
     p2Y += 6;
@@ -1007,9 +1026,66 @@ export async function generateQuotationPDF(quotation, items = [], logoBase64 = n
 
     const is8ChannelLive = productKey === '8 Channel Live';
 
-    // 19 Technical Parameters — values switch per product
-    // 8 Channel Live gets its own specific parameters; all others use the default set.
-    const full19Specs = is8ChannelLive
+    // Detect selected TPMS model year(s) from line items (2006 / 2007 / 2008)
+    const detectedTpmsYears = Array.from(
+      new Set(
+        (items || [])
+          .map((it) => {
+            const d = String(it.item_description || it.description || '');
+            const m = d.match(/(?:Model Year:\s*|TPMS\s*)(2006|2007|2008)/i);
+            return m ? m[1] : null;
+          })
+          .filter(Boolean)
+      )
+    );
+    const tpmsModelName = detectedTpmsYears.length > 0
+      ? detectedTpmsYears.map((yr) => `TPMS ${yr}-4`).join(', ')
+      : 'TPMS 2006-4 / 2007-4 / 2008-4';
+
+    const detectedParkingModels = Array.from(
+      new Set(
+        (items || [])
+          .map((it) => {
+            const d = String(it.item_description || it.description || '');
+            const m = d.match(/\b(SM\s*1|SM\s*2|HV\s*1)\b/i);
+            return m ? m[1].toUpperCase().replace(/\s+/g, ' ') : null;
+          })
+          .filter(Boolean)
+      )
+    );
+    const parkBalanceModels = detectedParkingModels.length > 0
+      ? detectedParkingModels.join(', ')
+      : 'SM 1, SM 2, HV 1';
+
+    // Technical Parameters — switch by quotation category/template
+    const full19Specs = isTpmsTemplate
+      ? [
+          { no: '1',  spec: 'Model Name',               param: tpmsModelName, remark: '' },
+          { no: '2',  spec: 'Description',              param: '4 Internal tire pressure sensors with display', remark: '' },
+          { no: '3',  spec: 'Display Size',             param: '1.9 inch', remark: '' },
+          { no: '4',  spec: 'Pressure Range',           param: '0-65 PSI, +-5 PSI', remark: '' },
+          { no: '5',  spec: 'Temperature Range',        param: '-20°C to 85°C', remark: '' },
+          { no: '6',  spec: 'Display Battery Capacity', param: '400mAh', remark: '' },
+          { no: '7',  spec: 'Charging Type',            param: 'Solar Charging and Type-C USB Charging', remark: '' },
+          { no: '8',  spec: 'Processor Used',           param: 'SNP 739D', remark: '' },
+          { no: '9',  spec: 'Communication Type',       param: 'RF Frequency', remark: '' },
+          { no: '10', spec: 'Transmission Frequency',   param: '433.92MHz', remark: '' },
+          { no: '11', spec: 'Display Type',             param: 'TFT', remark: '' },
+          { no: '12', spec: 'IP Rating',                param: 'IP67', remark: '' },
+          { no: '13', spec: 'Range',                    param: '70m', remark: '' },
+        ]
+      : isParkingBalanceTemplate
+      ? [
+          { no: '1', spec: 'Product Category',     param: 'Park Balance Automatic Support-Wheel Stability System', remark: '' },
+          { no: '2', spec: 'Model Variant(s)',     param: parkBalanceModels, remark: '' },
+          { no: '3', spec: 'Monitored Parameters', param: 'Vehicle speed, tilt, lean rate and operating conditions', remark: '' },
+          { no: '4', spec: 'Risk Detection',       param: 'Intelligent algorithm detects instability risks', remark: '' },
+          { no: '5', spec: 'Support Deployment',   param: 'Automatic support-wheel deployment for ground support', remark: '' },
+          { no: '6', spec: 'Wheel Retraction',     param: 'Retracts automatically when stability restored / speed rises', remark: '' },
+          { no: '7', spec: 'Installation & Power', param: 'Easy retrofit and low power consumption', remark: '' },
+          { no: '8', spec: 'Rider Experience',     param: 'Enhanced rider safety, confidence & natural riding experience', remark: '' },
+        ]
+      : is8ChannelLive
       ? [
           { no: '1',  spec: 'Display size',        param: '10-inch IPS full viewing angle HD screen 16:10', remark: '' },
           { no: '2',  spec: 'Resolution',           param: '1280*800, 8 Camera',                            remark: '' },
@@ -1071,7 +1147,7 @@ export async function generateQuotationPDF(quotation, items = [], logoBase64 = n
       doc.rect(MARGIN_X, p2Y, CONTENT_WIDTH, rowH);
 
       let px = MARGIN_X;
-      const textY = p2Y + (rowH / 2) + 1.2;
+      const textY = maxLines > 1 ? p2Y + 5.5 : p2Y + (rowH / 2) + 1.2;
 
       // No.
       doc.text(row.no, px + specCols[0].width / 2, textY, { align: 'center' });
@@ -1098,6 +1174,78 @@ export async function generateQuotationPDF(quotation, items = [], logoBase64 = n
       sGridX += col.width;
     });
     doc.line(sGridX, specTableStartY, sGridX, p2Y);
+
+    // TPMS Installation & Support Section below Page 2 specs table
+    if (isTpmsTemplate) {
+      p2Y += 8;
+      const supportText = 'Our company will not carry out TPMS installation but will provide guidance and suggestions on sensor fitting, positioning and display placement, both in person and remotely.';
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      const supportLines = doc.splitTextToSize(sanitizePdfText(supportText), CONTENT_WIDTH - 10);
+      const boxH = 11 + supportLines.length * 4.2 + 3;
+
+      doc.setFillColor(...COLORS.lightBlueBg);
+      doc.rect(MARGIN_X, p2Y, CONTENT_WIDTH, 7, 'F');
+      doc.rect(MARGIN_X, p2Y, CONTENT_WIDTH, boxH);
+      doc.line(MARGIN_X, p2Y + 7, MARGIN_X + CONTENT_WIDTH, p2Y + 7);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.navyHeader);
+      doc.text('TPMS Installation & Support', MARGIN_X + 4, p2Y + 4.8);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`-  ${supportLines[0]}`, MARGIN_X + 4, p2Y + 12.2);
+      if (supportLines.length > 1) {
+        doc.text(supportLines.slice(1), MARGIN_X + 7.5, p2Y + 12.2 + 4.2);
+      }
+    }
+
+    // Park Balance Technical Features Section below Page 2 specs table
+    if (isParkingBalanceTemplate) {
+      p2Y += 8;
+      const pbFeatures = [
+        'Continuously monitors vehicle speed, tilt, lean rate and operating conditions.',
+        'Intelligent algorithm detects instability risks.',
+        'Automatic support-wheel deployment provides additional ground support.',
+        'Support wheels retract when stability is restored or speed increases.',
+        'Enhanced rider safety and confidence.',
+        'Easy retrofit and low power consumption.',
+        'Natural riding experience.',
+      ];
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      const wrappedBullets = pbFeatures.map((feat) =>
+        doc.splitTextToSize(sanitizePdfText(feat), CONTENT_WIDTH - 12)
+      );
+      const totalBulletLines = wrappedBullets.reduce((sum, lines) => sum + lines.length, 0);
+      const boxH = 11 + totalBulletLines * 4.5 + pbFeatures.length * 1.0 + 2;
+
+      doc.setFillColor(...COLORS.lightBlueBg);
+      doc.rect(MARGIN_X, p2Y, CONTENT_WIDTH, 7, 'F');
+      doc.rect(MARGIN_X, p2Y, CONTENT_WIDTH, boxH);
+      doc.line(MARGIN_X, p2Y + 7, MARGIN_X + CONTENT_WIDTH, p2Y + 7);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.navyHeader);
+      doc.text('Park Balance Technical Features', MARGIN_X + 4, p2Y + 4.8);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(0, 0, 0);
+      let bY = p2Y + 12.2;
+      wrappedBullets.forEach((lines) => {
+        doc.text(`-  ${lines[0]}`, MARGIN_X + 4, bY);
+        if (lines.length > 1) {
+          doc.text(lines.slice(1), MARGIN_X + 7.5, bY + 4.5);
+        }
+        bY += lines.length * 4.5 + 1.0;
+      });
+    }
   }
 
   // Return PDF Node Buffer
